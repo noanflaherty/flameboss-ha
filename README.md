@@ -1,8 +1,9 @@
 # Flame Boss / EGG Genius for Home Assistant (local)
 
 A Home Assistant integration for Flame Boss and EGG Genius BBQ controllers that
-talks to the controller directly over your home network. No cloud account, no
-internet needed.
+talks to the controller directly over your home network, with no cloud account or
+internet needed. Models without local access (the EGG Genius BT, for one) can
+connect through Flame Boss's own cloud instead.
 
 ## What you get
 
@@ -47,6 +48,14 @@ Home Assistant may find the controller by itself (Settings > Devices &
 services > Discovered). If it doesn't, click Add integration, search for
 Flame Boss, and type the controller's IP address and PIN. Give the controller a fixed
 IP address in your router so it doesn't move.
+
+### Through Flame Boss's cloud
+
+Choose the cloud option when adding the integration, then enter the MQTT username
+(`T-` and a number) and token from your
+[Developer page](https://myflameboss.com/en/users/dev). The connection is encrypted
+and goes only to myflameboss.com and its subdomains. The controller must be on
+while you set it up. Later, when it's off, its readings show as unavailable.
 
 ## Credits
 

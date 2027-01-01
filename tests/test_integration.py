@@ -74,8 +74,15 @@ async def _wait(hass, pred, secs=10):
     return False
 
 
+async def _start_local(hass):
+    flow = await hass.config_entries.flow.async_init(
+        "flameboss", context={"source": config_entries.SOURCE_USER}
+    )
+    return await hass.config_entries.flow.async_configure(flow["flow_id"], {"next_step_id": "local"})
+
+
 async def test_wrong_pin(hass, socket_enabled):
-    result = await hass.config_entries.flow.async_init("flameboss", context={"source": config_entries.SOURCE_USER})
+    result = await _start_local(hass)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: "127.0.0.1", CONF_PORT: PORT, "pin": "9999"})
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_auth"}
@@ -96,7 +103,7 @@ async def test_flow_and_entities(hass, socket_enabled):
     events = []
     hass.bus.async_listen("flameboss_alert", lambda e: events.append(e.data))
     try:
-        result = await hass.config_entries.flow.async_init("flameboss", context={"source": config_entries.SOURCE_USER})
+        result = await _start_local(hass)
         assert result["type"] is FlowResultType.FORM
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: "127.0.0.1", CONF_PORT: PORT, "pin": PIN})
         assert result["type"] is FlowResultType.CREATE_ENTRY, result

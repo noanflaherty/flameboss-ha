@@ -31,7 +31,7 @@ class FlameBossConnected(FlameBossEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        return self._client.state.connected
+        return self._client.online
 
 
 class FlameBossAlarm(FlameBossEntity, BinarySensorEntity):

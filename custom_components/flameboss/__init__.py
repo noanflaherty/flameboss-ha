@@ -11,8 +11,20 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 
+from homeassistant.util.ssl import get_default_context
+
 from .client import FlameBossClient, FlameBossState
-from .const import CONF_DEVICE_ID, CONF_PIN, DEFAULT_PORT, DOMAIN, EVENT_ALERT, SIGNAL_UPDATE
+from .cloud import FlameBossCloudClient
+from .const import (
+    CONF_DEVICE_ID,
+    CONF_PIN,
+    CONF_TOKEN,
+    CONF_USER_ID,
+    DEFAULT_PORT,
+    DOMAIN,
+    EVENT_ALERT,
+    SIGNAL_UPDATE,
+)
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NUMBER, Platform.SENSOR]
 
@@ -54,15 +66,30 @@ async def async_setup_entry(hass: HomeAssistant, entry: FlameBossConfigEntry) ->
              **{k: v for k, v in data.items() if k != "name"}},
         )
 
-    client = FlameBossClient(
-        hass.loop,
-        entry.data[CONF_HOST],
-        entry.data.get(CONF_PORT, DEFAULT_PORT),
-        pin=entry.data.get(CONF_PIN),
-        device_id=entry.data.get(CONF_DEVICE_ID),
-        on_update=_updated,
-        on_event=_event,
-    )
+    @callback
+    def _auth_failed() -> None:
+        entry.async_start_reauth(hass)
+
+    callbacks = {"on_update": _updated, "on_event": _event, "on_auth_failed": _auth_failed}
+    client: FlameBossClient
+    if CONF_USER_ID in entry.data:
+        client = FlameBossCloudClient(
+            hass.loop,
+            entry.data[CONF_USER_ID],
+            entry.data[CONF_TOKEN],
+            device_id=entry.data[CONF_DEVICE_ID],
+            ssl_context=get_default_context(),
+            **callbacks,
+        )
+    else:
+        client = FlameBossClient(
+            hass.loop,
+            entry.data[CONF_HOST],
+            entry.data.get(CONF_PORT, DEFAULT_PORT),
+            pin=entry.data.get(CONF_PIN),
+            device_id=entry.data.get(CONF_DEVICE_ID),
+            **callbacks,
+        )
     entry.runtime_data = client
     client.start()
     entry.async_on_unload(entry.add_update_listener(_async_reload))
@@ -81,6 +108,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: FlameBossConfigEntry) ->
 async def _async_reload(hass: HomeAssistant, entry: FlameBossConfigEntry) -> None:
     """Reload only when the user changed connection settings (not device ID learning)."""
     client = entry.runtime_data
+    if CONF_USER_ID in entry.data:
+        if entry.data[CONF_TOKEN] != client.pin:
+            await hass.config_entries.async_reload(entry.entry_id)
+        return
     if (
         entry.data[CONF_HOST] != client.host
         or entry.data.get(CONF_PORT, DEFAULT_PORT) != client.port

@@ -215,6 +215,8 @@ class FlameBossClient:
 
     # Ping every 5 s like the official app; the controller's own MQTT timeout is 10 s.
     KEEPALIVE = 5
+    # Seconds to wait after a rejected login, or None to retry as usual.
+    AUTH_RETRY: int | None = None
 
     def __init__(
         self,
@@ -226,6 +228,7 @@ class FlameBossClient:
         username: str | None = None,
         on_update: Callable[[FlameBossState], None] | None = None,
         on_event: Callable[[str, dict[str, Any]], None] | None = None,
+        on_auth_failed: Callable[[], None] | None = None,
     ) -> None:
         self._loop = loop
         self.host = host
@@ -234,6 +237,7 @@ class FlameBossClient:
         self.pin = str(pin) if pin not in (None, "") else None
         self._on_update = on_update
         self._on_event = on_event
+        self._on_auth_failed = on_auth_failed
         self.state = FlameBossState(device_id=device_id)
         self._client: mqtt.Client | None = None
         self._task: asyncio.Task | None = None
@@ -285,6 +289,8 @@ class FlameBossClient:
             try:
                 await self._loop.run_in_executor(None, self._connect)
                 await self._disconnected.wait()
+                if self.auth_failed and self._on_auth_failed:
+                    self._on_auth_failed()
                 if self.state.connected:
                     # Some controllers end every session after ~10 s; reconnect quickly.
                     delay = 1
@@ -298,6 +304,8 @@ class FlameBossClient:
             self._set_connected(False)
             if self._stopping:
                 break
+            if self.auth_failed and self.AUTH_RETRY:
+                delay = self.AUTH_RETRY
             await asyncio.sleep(delay)
             delay = min(max(delay * 2, 5), 60)
 
@@ -387,6 +395,15 @@ class FlameBossClient:
         if self.state.connected:
             return True
         return self._last_connected is not None and time.time() - self._last_connected < 90
+
+    @property
+    def configuration_url(self) -> str:
+        return f"http://{self.host}/"
+
+    @property
+    def online(self) -> bool:
+        """Whether the controller is connected right now."""
+        return self.state.connected
 
     def _set_connected(self, value: bool) -> None:
         if value:

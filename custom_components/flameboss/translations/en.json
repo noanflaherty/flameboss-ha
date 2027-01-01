@@ -4,11 +4,10 @@
     "step": {
       "user": {
         "title": "Flame Boss / EGG Genius",
-        "description": "Enter the controller's IP address and its PIN (in the Flame Boss / EGG Genius app under Controllers > Security > Show PIN, or on the controller's settings screen). The controller must be on the same network as Home Assistant.",
-        "data": {
-          "host": "IP address",
-          "pin": "PIN",
-          "port": "Port"
+        "description": "How should Home Assistant reach the controller?",
+        "menu_options": {
+          "local": "Over the home network (needs Local Access and the PIN)",
+          "cloud": "Through Flame Boss's cloud (needs your MQTT username and token)"
         }
       },
       "discovery_confirm": {
@@ -29,16 +28,53 @@
           "host": "IP address",
           "pin": "PIN"
         }
+      },
+      "local": {
+        "title": "Flame Boss / EGG Genius",
+        "description": "Enter the controller's IP address and its PIN (in the Flame Boss / EGG Genius app under Controllers > Security > Show PIN, or on the controller's settings screen). The controller must be on the same network as Home Assistant.",
+        "data": {
+          "host": "IP address",
+          "pin": "PIN",
+          "port": "Port"
+        }
+      },
+      "cloud": {
+        "title": "Flame Boss cloud",
+        "description": "Enter the MQTT username and token from your Flame Boss Developer page (https://myflameboss.com/en/users/dev). They are sent only to Flame Boss, over an encrypted connection. Turn the controller on first.",
+        "data": {
+          "username": "MQTT username (looks like T-123456)",
+          "token": "MQTT token"
+        }
+      },
+      "device": {
+        "title": "Choose a controller",
+        "data": {
+          "device_id": "Device ID"
+        }
+      },
+      "reauth_cloud": {
+        "title": "Enter a new token",
+        "description": "Flame Boss no longer accepts the saved token. Get the current one from your Developer page (https://myflameboss.com/en/users/dev).",
+        "data": {
+          "username": "MQTT username (looks like T-123456)",
+          "token": "MQTT token"
+        }
       }
     },
     "error": {
       "cannot_connect": "Could not reach the controller. Check the IP address and that it is powered on and on Wi-Fi.",
-      "invalid_auth": "The controller rejected the PIN."
+      "invalid_auth": "The controller rejected the PIN.",
+      "invalid_login": "Flame Boss did not accept that username and token.",
+      "cloud_unreachable": "Could not reach Flame Boss's cloud. Try again in a few minutes.",
+      "no_devices": "No controller is online in that account. Turn the controller on and try again.",
+      "wrong_account": "That is a different Flame Boss account from the one this controller uses.",
+      "invalid_username": "The username should look like T-123456."
     },
     "abort": {
       "already_configured": "This controller is already set up.",
       "reauth_successful": "PIN updated.",
-      "reconfigure_successful": "Settings updated."
+      "reconfigure_successful": "Settings updated.",
+      "cloud_no_settings": "A cloud connection has no address or PIN to change."
     }
   },
   "entity": {

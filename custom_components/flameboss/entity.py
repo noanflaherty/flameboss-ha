@@ -29,7 +29,7 @@ class FlameBossEntity(Entity):
             manufacturer="Flame Boss",
             model="Flame Boss / EGG Genius",
             sw_version=str(versions["app"]) if versions.get("app") is not None else None,
-            configuration_url=f"http://{self._client.host}/",
+            configuration_url=self._client.configuration_url,
         )
 
     @property

@@ -4,6 +4,8 @@ DOMAIN = "flameboss"
 
 CONF_DEVICE_ID = "device_id"
 CONF_PIN = "pin"
+CONF_USER_ID = "user_id"  # present only on entries that use the cloud
+CONF_TOKEN = "token"
 
 DEFAULT_PORT = 1883
 # Flame Boss's documented username for the controller's local broker.
